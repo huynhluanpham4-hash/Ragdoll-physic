@@ -15,6 +15,33 @@ jobs:
       - name: Download source
         uses: actions/checkout@v4
 
+      - name: Extract game ZIP if needed
+        run: |
+          if ! find . -name project.godot -not -path './.git/*' | grep -q .; then
+            if [ -f game.zip ]; then
+              mkdir -p extracted
+              unzip -oq game.zip -d extracted
+            fi
+          fi
+
+      - name: Find Godot project
+        run: |
+          PROJECT_FILE=$(find . -name project.godot -not -path './.git/*' -print -quit)
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "ERROR: Cannot find project.godot"
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$PROJECT_FILE")
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+
+          if [ ! -f "$PROJECT_DIR/export_presets.cfg" ]; then
+            echo "ERROR: Missing export_presets.cfg"
+            exit 1
+          fi
+
+          echo "Found project: $PROJECT_DIR"
+
       - name: Install Godot
         run: |
           VERSION="4.7.2"
@@ -33,12 +60,12 @@ jobs:
 
       - name: Import project
         run: |
-          ./godot --headless --editor --path . --quit
+          ./godot --headless --editor --path "$PROJECT_DIR" --quit
 
       - name: Build Windows EXE
         run: |
           mkdir -p build
-          ./godot --headless --path . --export-release "Windows Desktop" build/RagdollSandbox.exe
+          ./godot --headless --path "$PROJECT_DIR" --export-release "Windows Desktop" build/RagdollSandbox.exe
 
       - name: Upload PC Game
         uses: actions/upload-artifact@v4
