@@ -1,0 +1,47 @@
+
+name: Build Ragdoll Sandbox PC
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build-windows:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download source
+        uses: actions/checkout@v4
+
+      - name: Install Godot
+        run: |
+          VERSION="4.7.2"
+          wget -q https://github.com/godotengine/godot/releases/download/${VERSION}-stable/Godot_v${VERSION}-stable_linux.x86_64.zip
+          unzip -q Godot_v${VERSION}-stable_linux.x86_64.zip
+          mv Godot_v${VERSION}-stable_linux.x86_64 godot
+          chmod +x godot
+
+      - name: Install export templates
+        run: |
+          VERSION="4.7.2"
+          mkdir -p ~/.local/share/godot/export_templates/${VERSION}.stable
+          wget -q https://github.com/godotengine/godot/releases/download/${VERSION}-stable/Godot_v${VERSION}-stable_export_templates.tpz
+          unzip -q Godot_v${VERSION}-stable_export_templates.tpz -d templates
+          cp -r templates/templates/* ~/.local/share/godot/export_templates/${VERSION}.stable/
+
+      - name: Import project
+        run: |
+          ./godot --headless --editor --path . --quit
+
+      - name: Build Windows EXE
+        run: |
+          mkdir -p build
+          ./godot --headless --path . --export-release "Windows Desktop" build/RagdollSandbox.exe
+
+      - name: Upload PC Game
+        uses: actions/upload-artifact@v4
+        with:
+          name: RagdollSandbox-Windows-PC
+          path: build/*
